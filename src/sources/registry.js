@@ -16,9 +16,10 @@ export const sources = [
       link: /https:\/\/files\.packeta\.com\/web\/files\/(?:Kompletny_cennik_sluzieb(?:_sk)?|SK_Cennik_dorucovania_Packeta_Slovakia_od_\d{1,2}_\d{1,2}_\d{4})\.pdf/g,
     },
     // "Palivový príplatok pre cestnú prepravu platný od 1.9.2026 je 18,5%."
+    // Packeta's spacing in the date varies: "1.11 .2026" (Nov 2026), "1.12. 2026" (Dec 2026).
     fuel: {
       url: 'https://www.packeta.sk/cenniky-a-priplatky',
-      pattern: /Palivový príplatok pre cestnú prepravu platný od (\d{1,2})\.(\d{1,2})\.(\d{4}) je (\d+(?:,\d+)?)\s*%/i,
+      pattern: /Palivový príplatok pre cestnú prepravu platný od (\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{4}) je (\d+(?:,\d+)?)\s*%/i,
     },
   },
 ];
