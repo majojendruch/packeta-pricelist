@@ -32,6 +32,14 @@ test('reads the current fuel surcharge from the pricing page', () => {
   });
 });
 
+test('reads the fuel date however Packeta spaces it', () => {
+  const fuel = getSource('sk').fuel;
+  const read = (date, pct) => readFuel(`<p>Palivový príplatok pre cestnú prepravu platný od ${date} je <b>${pct}%</b></p>`, fuel);
+  assert.deepEqual([read('1.11 .2026', '19,5').validFrom, read('1.11 .2026', '19,5').pct], ['2026-11-01', 19.5]); // Nov 2026 page
+  assert.deepEqual([read('1.12. 2026', '19').validFrom, read('1.12. 2026', '19').pct], ['2026-12-01', 19]); // Dec 2026 page
+  assert.equal(read('1 . 9 . 2026', '18,5').validFrom, '2026-09-01');
+});
+
 test('a pricing page without the fuel sentence fails loudly', () => {
   assert.throws(() => readFuel('<p>nothing here</p>', getSource('sk').fuel), /fuel surcharge text not found/);
 });

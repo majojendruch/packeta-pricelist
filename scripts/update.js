@@ -70,12 +70,14 @@ async function updateSource(def) {
   const out = { report: null, title: null, failureReport: null, failureTitle: null };
   const notes = [];
 
-  // 1. Fuel surcharge (monthly). A failure here is a warning: prices are still usable.
+  // 1. Fuel surcharge (monthly). Prices stay usable without it, but a missed month means shops
+  //    charge the old % - so an unreadable fuel sentence is reported as a failure (an issue).
   let fuel = null;
+  let fuelError = null;
   try {
     fuel = readFuel(html, def.fuel);
   } catch (err) {
-    notes.push(`⚠️ Could not read the current fuel surcharge: ${err.message}`);
+    fuelError = err.message;
   }
   const history = store.fuel(def.id);
   const lastFuel = history.at(-1);
@@ -126,13 +128,14 @@ async function updateSource(def) {
       // Keep the old file stamp so tomorrow's run tries again; anything already stored
       // (a new fuel %) still goes out as a normal change.
       if (out.title) out.report = [`# ${name}`, '', ...notes].join('\n');
+      if (fuelError) addFuelFailure(out, name, fuelError, lastFuel);
       return out;
     }
     store.savePriceList(def.id, priceList, bytes);
     const diff = diffPriceLists(previous, priceList);
     notes.unshift(diffToMarkdown(diff, { sourceName: name }));
     if (check.warnings.length) notes.push('### Warnings (published anyway)', ...check.warnings.map((w) => `- ${w}`));
-    out.title = `${name}: price list valid from ${priceList.source.validFrom}`;
+    out.title = [`${name}: price list valid from ${priceList.source.validFrom}`, out.title?.replace(`${name}: `, '')].filter(Boolean).join(', ');
   }
 
   // 3. Remember the file stamp (also when the file was re-uploaded unchanged).
@@ -143,5 +146,19 @@ async function updateSource(def) {
   }
 
   if (out.title) out.report = [`# ${name}`, '', ...notes].join('\n');
+  if (fuelError) addFuelFailure(out, name, fuelError, lastFuel);
   return out;
+}
+
+function addFuelFailure(out, name, message, lastFuel) {
+  const report = [
+    `## ${name}: the fuel surcharge could not be read from the pricing page`,
+    '',
+    `The API keeps serving the last known value (${lastFuel ? `${lastFuel.pct} % from ${lastFuel.validFrom}` : 'none'}), which may be out of date.`,
+    'Usually the publisher reworded the sentence; the pattern in src/sources/registry.js needs an update.',
+    '',
+    `Error: ${message}`,
+  ].join('\n');
+  out.failureTitle = [out.failureTitle, `${name}: current fuel surcharge could not be read`].filter(Boolean).join('; ');
+  out.failureReport = [out.failureReport, report].filter(Boolean).join('\n\n');
 }
